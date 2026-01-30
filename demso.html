@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tiếng Trung: Tương tác trực tuyến (Web Con)</title>
+    
+    <!-- ================================================================= -->
+    <!-- 1. CƠ CHẾ BẢO MẬT REFERRER (CHẠY NGAY LẬP TỨC) -->
+    <!-- ================================================================= -->
+    <script>
+        (function() {
+            // Cấu hình từ khóa hợp lệ
+            var validKeyword = "hanailab.github.io";
+            var redirectUrl = "https://hanailab.github.io/portal/portal";
+            
+            // Lấy nguồn truy cập
+            var ref = document.referrer;
+            
+            // Logic kiểm tra: Nếu referrer rỗng HOẶC không chứa từ khóa
+            // Lưu ý: Mở trực tiếp file (referrer rỗng) cũng sẽ bị chặn theo logic này
+            if (!ref || ref.indexOf(validKeyword) === -1) {
+                // Xóa trắng nội dung body ngay lập tức để bảo mật bài tập
+                document.documentElement.innerHTML = ""; 
+                
+                // Hiện cảnh báo
+                alert("⛔ CẢNH BÁO TRUY CẬP: Bạn phải truy cập bài tập này từ Cổng thông tin Hanai Lab.");
+                
+                // Chuyển hướng
+                window.location.href = redirectUrl;
+            }
+        })();
+    </script>
+    <!-- ================================================================= -->
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700&family=Nunito:wght@400;700&display=swap');
+
+        body {
+            font-family: 'Nunito', 'Noto Sans SC', sans-serif;
+            background-color: #f0fdf4;
+            touch-action: manipulation;
+        }
+
+        .grid-cell {
+            aspect-ratio: 1;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            user-select: none;
+            position: relative;
+            background-color: #ffffff;
+            border-radius: 1rem;
+        }
+
+        .correct {
+            background-color: #86efac !important;
+            border-color: #22c55e !important;
+            color: #14532d;
+            z-index: 10;
+        }
+
+        .shake { animation: shake 0.5s; background-color: #fca5a5 !important; }
+        @keyframes shake {
+            0%, 100% { transform: translate(0, 0); }
+            25% { transform: translate(-4px, 0); }
+            75% { transform: translate(4px, 0); }
+        }
+
+        .chicken-marker {
+            position: absolute;
+            bottom: -2px;
+            right: -2px;
+            font-size: 1.6rem;
+            filter: drop-shadow(2px 2px 0 white);
+            animation: bounce 1s infinite;
+            z-index: 20;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+
+        .pinyin { font-size: 0.75rem; color: #64748b; font-weight: bold; }
+        .hanzi { font-size: 1.8rem; font-weight: 800; }
+
+        .label-marker {
+            position: absolute;
+            font-weight: 800;
+            font-size: 10px;
+            z-index: 30;
+            padding: 2px 6px;
+            border-radius: 999px;
+            text-transform: uppercase;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .start-label { 
+            top: -10px; 
+            left: 50%; 
+            transform: translateX(-50%);
+            background: #ef4444; 
+            color: white; 
+            border: 2px solid white;
+        }
+
+        .exit-label { 
+            bottom: -10px; 
+            left: 50%; 
+            transform: translateX(-50%);
+            background: #22c55e; 
+            color: white; 
+            border: 2px solid white;
+        }
+
+        .entrance-cell {
+            border: 4px solid #ef4444 !important;
+            background-color: #fff1f2;
+        }
+
+        .exit-cell {
+            border: 4px solid #22c55e !important;
+            background-color: #f0fdf4;
+        }
+
+        .current-player-banner {
+            background: linear-gradient(135deg, #4ade80 0%, #22c55e 100%);
+            color: white;
+        }
+        
+        .waiting-banner {
+            background: #e2e8f0;
+            color: #475569;
+        }
+        
+        .teacher-banner {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+            color: white;
+        }
+
+        #lock-overlay {
+            background: rgba(255, 255, 255, 0.4);
+            backdrop-blur: 2px;
+        }
+
+        /* Role Selection Styles */
+        .role-card {
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+        .role-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-green-50 flex flex-col items-center p-4">
+
+    <!-- Header nhỏ gọn hơn cho Web Con -->
+    <header class="text-center w-full max-w-4xl mb-4">
+        <h1 class="text-2xl font-black text-green-800 italic uppercase tracking-tight">Gà Con Tìm Đường</h1>
+        <p class="text-gray-500 text-xs font-bold">Hanai Lab Chinese Game</p>
+    </header>
+
+    <div class="w-full max-w-5xl flex flex-col lg:flex-row gap-6">
+        
+        <div class="flex-grow flex flex-col items-center">
+            
+            <div id="player-banner" class="w-full max-w-md rounded-2xl p-4 mb-4 text-center shadow-lg hidden transition-all">
+                <div id="banner-title" class="text-[10px] uppercase tracking-[0.2em] font-black mb-1">...</div>
+                <div id="current-player-name" class="text-3xl font-black tracking-tight">---</div>
+                <div id="turn-status-msg" class="text-xs mt-2 italic font-bold"></div>
+            </div>
+
+            <div class="flex items-center justify-between w-full max-w-md mb-2 px-1">
+                <div class="bg-white px-4 py-2 rounded-2xl shadow-md border-2 border-green-200 flex-grow mr-2">
+                    <span class="text-gray-400 text-[10px] uppercase font-black">Mục tiêu:</span>
+                    <span id="target-display" class="font-black text-2xl text-green-600 ml-2">...</span>
+                </div>
+                <!-- Nút này chỉ hiển thị cho Giáo Viên -->
+                <button id="btn-reset-sync" class="hidden bg-orange-500 hover:bg-orange-600 text-white font-black py-2 px-4 rounded-xl shadow transition text-sm flex items-center gap-1">
+                    <span>🔄</span> Đổi đề
+                </button>
+            </div>
+
+            <div class="grid-container w-full max-w-md relative p-2">
+                <div id="lock-overlay" class="hidden absolute inset-0 z-20 flex items-center justify-center rounded-2xl">
+                    <div class="bg-white/95 p-6 rounded-3xl shadow-2xl border-2 border-gray-100 text-center animate-pulse">
+                        <span class="text-4xl">🚪👀</span>
+                        <p class="text-sm font-black text-gray-500 mt-3 uppercase tracking-wider">Đang xem bạn học...</p>
+                    </div>
+                </div>
+
+                <div id="game-grid" class="grid grid-cols-5 gap-3 bg-white p-4 rounded-[2rem] shadow-2xl border-4 border-green-100">
+                    <!-- Ô lưới -->
+                </div>
+            </div>
+
+            <!-- Khu vực điều khiển Admin -->
+            <div id="admin-controls" class="hidden w-full max-w-md mt-4 flex justify-center gap-2">
+                <button id="btn-skip-turn" class="text-[10px] uppercase font-black bg-yellow-50 text-yellow-600 px-4 py-2 rounded-xl hover:bg-yellow-100 transition tracking-widest border border-yellow-200">
+                    ⏭️ Bỏ qua lượt
+                </button>
+                <button id="btn-clear-queue" class="text-[10px] uppercase font-black bg-red-50 text-red-600 px-4 py-2 rounded-xl hover:bg-red-100 transition tracking-widest border border-red-200">
+                    🗑️ Xóa hàng chờ
+                </button>
+            </div>
+            
+            <div class="mt-4 pt-4 border-t border-gray-50 text-center w-full">
+                <div id="my-role-display" class="text-xs font-bold text-gray-400 uppercase tracking-widest"></div>
+            </div>
+        </div>
+
+        <div class="w-full lg:w-72 flex-shrink-0">
+            <div class="bg-white rounded-[2rem] shadow-xl border border-gray-200 p-6 sticky top-4">
+                <h3 class="font-black text-gray-800 mb-5 flex items-center gap-2 border-b-2 border-gray-50 pb-3 text-lg">
+                    <span>👥</span> LỚP HỌC ONLINE
+                </h3>
+                <div id="queue-list" class="space-y-3 min-h-[250px]">
+                    <div id="queue-status" class="text-gray-400 text-center py-10 italic text-sm">Đang tải...</div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <div id="win-modal" class="fixed inset-0 bg-black/70 backdrop-blur-md hidden flex items-center justify-center z-50 p-4">
+        <div class="bg-white p-10 rounded-[3rem] shadow-2xl text-center max-w-sm w-full animate-bounce-in border-8 border-green-50">
+            <div class="text-8xl mb-4">🏁🏆</div>
+            <h2 class="text-3xl font-black text-green-600 mb-2">VỀ ĐÍCH!</h2>
+            <p id="winner-msg" class="text-gray-700 font-bold mb-8"></p>
+            <button id="btn-finish-turn" class="w-full bg-green-500 hover:bg-green-600 text-white font-black py-5 px-8 rounded-2xl shadow-xl transition-all text-xl uppercase tracking-tighter">
+                Hoàn thành lượt ✅
+            </button>
+        </div>
+    </div>
+
+    <!-- MODAL ĐĂNG NHẬP/CHỌN VAI TRÒ (ĐÃ KHÔI PHỤC) -->
+    <div id="login-modal" class="fixed inset-0 bg-green-100 z-50 flex items-center justify-center p-4">
+        <div class="bg-white p-8 rounded-[3rem] shadow-2xl max-w-md w-full text-center border-8 border-white relative overflow-hidden">
+            <!-- Decorative circle -->
+            <div class="absolute -top-10 -right-10 w-32 h-32 bg-green-50 rounded-full opacity-50"></div>
+            
+            <div class="text-5xl mb-4 relative z-10">🏫</div>
+            <h2 class="text-2xl font-black text-green-800 mb-1 uppercase italic relative z-10">Chào Mừng Vào Lớp</h2>
+            <p class="text-gray-400 text-xs font-bold mb-6 relative z-10">Chọn vai trò của bạn để bắt đầu</p>
+            
+            <!-- Step 1: Chọn vai trò -->
+            <div id="step-role-select" class="grid grid-cols-2 gap-4 mb-6 relative z-10">
+                <div id="role-teacher" class="role-card border-2 border-gray-100 p-4 rounded-2xl hover:bg-orange-50 bg-white" onclick="selectRole('teacher')">
+                    <div class="text-4xl mb-2">👩‍🏫</div>
+                    <div class="font-black text-gray-700">GIÁO VIÊN</div>
+                    <div class="text-[10px] text-gray-400 font-bold mt-1">Quản lý lớp</div>
+                </div>
+                <div id="role-student" class="role-card border-2 border-gray-100 p-4 rounded-2xl hover:bg-green-50 bg-white" onclick="selectRole('student')">
+                    <div class="text-4xl mb-2">🎓</div>
+                    <div class="font-black text-gray-700">HỌC VIÊN</div>
+                    <div class="text-[10px] text-gray-400 font-bold mt-1">Tham gia chơi</div>
+                </div>
+            </div>
+
+            <!-- Step 2: Nhập tên (Không cần mật khẩu cho giáo viên nữa) -->
+            <div id="step-name-input" class="hidden animate-fade-in relative z-10">
+                <p id="role-confirm-text" class="text-sm font-bold text-green-600 mb-3 uppercase tracking-wide"></p>
+                <input type="text" id="login-name-input" placeholder="Nhập tên của bạn..." 
+                    class="w-full border-4 border-green-50 bg-green-50 rounded-2xl px-6 py-4 mb-4 focus:outline-none focus:ring-4 focus:ring-green-200 text-xl text-center font-black placeholder:text-gray-300">
+                
+                <div class="flex gap-2">
+                    <button onclick="resetRoleSelection()" class="w-1/3 bg-gray-200 hover:bg-gray-300 text-gray-500 font-bold py-3 px-4 rounded-xl transition text-sm">
+                        ⬅ Quay lại
+                    </button>
+                    <button id="btn-login" class="w-2/3 bg-green-600 hover:bg-green-700 text-white font-black py-3 px-4 rounded-xl shadow-lg transition-all text-lg uppercase">
+                        Vào lớp 🚀
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, onSnapshot, updateDoc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ==========================================
+        // KHU VỰC CẤU HÌNH FIREBASE
+        // ==========================================
+        const userConfig = {
+            apiKey: "AIzaSyCH2STmAILHA2AfERyQYcCQP5_snOVvNHU",
+            authDomain: "trochoi-8664d.firebaseapp.com",
+            databaseURL: "https://trochoi-8664d-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "trochoi-8664d",
+            storageBucket: "trochoi-8664d.firebasestorage.app",
+            messagingSenderId: "167174083950",
+            appId: "1:167174083950:web:892eb3853d1f13a1a65d7f"
+        };
+        // ==========================================
+
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : userConfig;
+        
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        
+        // Sử dụng appId cố định để đồng bộ dữ liệu
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'trochoi-tieng-trung-online';
+
+        let myName = "";
+        let myRole = ""; // 'teacher' hoặc 'student'
+        let currentQueue = [];
+        let remoteTarget = 1;
+        let remotePathIndices = [];
+        let remoteCellsData = [];
+        let isAuthReady = false;
+
+        // --- AUTH ---
+        const initAuth = async () => {
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+            } catch (error) {
+                console.error("Auth Error:", error);
+            }
+        };
+
+        initAuth();
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                isAuthReady = true;
+                setupRealtimeSync();
+            } else {
+                isAuthReady = false;
+            }
+        });
+
+        // --- LOGIC GIAO DIỆN ĐĂNG NHẬP MỚI ---
+        window.selectRole = (role) => {
+            myRole = role;
+            setupNameInputStep(role);
+        };
+
+        function setupNameInputStep(role) {
+            const step1 = document.getElementById('step-role-select');
+            const step2 = document.getElementById('step-name-input');
+            const confirmText = document.getElementById('role-confirm-text');
+            const nameInput = document.getElementById('login-name-input');
+
+            step1.classList.add('hidden');
+            step2.classList.remove('hidden');
+
+            if (role === 'teacher') {
+                confirmText.textContent = "Chế độ: Giáo Viên (Admin)";
+                nameInput.placeholder = "Tên giáo viên (VD: Cô Lan)...";
+                nameInput.value = "Giáo Viên"; 
+            } else {
+                confirmText.textContent = "Chế độ: Học Viên";
+                nameInput.placeholder = "Nhập tên của em...";
+                nameInput.value = "";
+            }
+            nameInput.focus();
+        }
+
+        window.resetRoleSelection = () => {
+            document.getElementById('step-role-select').classList.remove('hidden');
+            document.getElementById('step-name-input').classList.add('hidden');
+            myRole = "";
+        };
+
+        document.getElementById('login-name-input').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') document.getElementById('btn-login').click();
+        });
+
+
+        // --- REALTIME SYNC ---
+        function setupRealtimeSync() {
+            if (!auth.currentUser) return;
+
+            const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'online_game', 'current_state');
+
+            onSnapshot(docRef, (snap) => {
+                if (snap.exists()) {
+                    const data = snap.data();
+                    currentQueue = data.queue || [];
+                    remoteTarget = data.currentTarget || 1;
+                    
+                    const newPathStr = JSON.stringify(data.pathIndices || []);
+                    const oldPathStr = JSON.stringify(remotePathIndices);
+                    
+                    if (newPathStr !== oldPathStr || remoteCellsData.length === 0) {
+                        remotePathIndices = data.pathIndices || [];
+                        remoteCellsData = data.cellsData ? JSON.parse(data.cellsData) : [];
+                        renderGrid();
+                    }
+
+                    updateUI();
+                    syncVisualProgress();
+                } else {
+                    setDoc(docRef, { queue: [], currentTarget: 1, pathIndices: [], cellsData: "" }).catch(console.error);
+                }
+            }, (error) => {
+                console.error("Firestore Listen Error:", error);
+            });
+        }
+
+        function updateUI() {
+            const banner = document.getElementById('player-banner');
+            const nameEl = document.getElementById('current-player-name');
+            const titleEl = document.getElementById('banner-title');
+            const lock = document.getElementById('lock-overlay');
+            
+            // Các nút Admin
+            const resetBtn = document.getElementById('btn-reset-sync');
+            const adminControls = document.getElementById('admin-controls');
+            const roleDisplay = document.getElementById('my-role-display');
+
+            // Hiển thị vai trò
+            if (myRole === 'teacher') {
+                roleDisplay.textContent = `Bạn đang là: Giáo Viên (${myName})`;
+                resetBtn.classList.remove('hidden'); 
+                adminControls.classList.remove('hidden'); 
+                lock.classList.add('hidden'); 
+            } else {
+                roleDisplay.textContent = `Bạn đang là: Học Viên (${myName})`;
+                resetBtn.classList.add('hidden');
+                adminControls.classList.add('hidden');
+            }
+
+            if (currentQueue.length > 0) {
+                banner.classList.remove('hidden');
+                const currentPlayer = currentQueue[0];
+                nameEl.textContent = currentPlayer;
+                
+                if (currentPlayer === myName) {
+                    // Đến lượt người này chơi
+                    banner.className = "w-full max-w-md rounded-2xl p-4 mb-4 text-center shadow-lg current-player-banner";
+                    titleEl.textContent = "⭐️ ĐẾN LƯỢT BẠN ⭐️";
+                    lock.classList.add('hidden'); 
+                } else {
+                    // Người khác đang chơi
+                    banner.className = "w-full max-w-md rounded-2xl p-4 mb-4 text-center shadow-lg waiting-banner";
+                    titleEl.textContent = `Bạn học đang chơi`;
+                    
+                    if (myRole !== 'teacher') {
+                        lock.classList.remove('hidden'); 
+                    }
+                }
+            } else {
+                banner.classList.add('hidden');
+                if (myRole !== 'teacher') {
+                    lock.classList.remove('hidden'); 
+                }
+            }
+
+            // Nếu là Giáo viên, đổi màu banner để dễ nhận biết
+            if (myRole === 'teacher') {
+                banner.className = "w-full max-w-md rounded-2xl p-4 mb-4 text-center shadow-lg teacher-banner";
+                titleEl.textContent = "CHẾ ĐỘ GIÁM SÁT";
+                if (currentQueue.length > 0) {
+                    nameEl.textContent = `Đang chơi: ${currentQueue[0]}`;
+                } else {
+                    nameEl.textContent = "Chưa có học sinh";
+                }
+            }
+
+            const listEl = document.getElementById('queue-list');
+            listEl.innerHTML = '';
+            currentQueue.forEach((name, i) => {
+                const div = document.createElement('div');
+                const isMe = name === myName;
+                const isPlaying = i === 0;
+                div.className = `flex items-center justify-between p-4 rounded-2xl border-2 transition-all ${isPlaying ? 'border-green-500 bg-green-50 scale-105 shadow-md' : 'border-gray-50 bg-white'}`;
+                div.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <span class="w-8 h-8 flex items-center justify-center rounded-full ${isPlaying ? 'bg-green-500 text-white' : 'bg-gray-100 text-gray-400'} text-xs font-black">${i+1}</span>
+                        <span class="font-black text-sm ${isPlaying ? 'text-green-800' : 'text-gray-600'}">${name} ${isMe ? '(Em)' : ''}</span>
+                    </div>
+                `;
+                listEl.appendChild(div);
+            });
+        }
+
+        function syncVisualProgress() {
+            const cells = document.querySelectorAll('.grid-cell');
+            cells.forEach((cell, idx) => {
+                const pathIdx = remotePathIndices.indexOf(idx);
+                if (pathIdx !== -1 && (pathIdx + 1) < remoteTarget) {
+                    cell.classList.add('correct');
+                } else {
+                    cell.classList.remove('correct');
+                }
+                if (pathIdx !== -1 && (pathIdx + 1) === remoteTarget - 1) {
+                    placeChicken(cell);
+                }
+            });
+            
+            if (remoteTarget <= 10) {
+                const targetInfo = numberData[remoteTarget - 1];
+                document.getElementById('target-display').textContent = `${targetInfo.hanzi} (${targetInfo.pinyin})`;
+            }
+        }
+
+        function placeChicken(parentElement) {
+            document.querySelectorAll('.chicken-marker').forEach(c => c.remove());
+            const chicken = document.createElement('div');
+            chicken.className = 'chicken-marker';
+            chicken.textContent = '🐥';
+            parentElement.appendChild(chicken);
+        }
+
+        const numberData = [
+            { val: 1, hanzi: "一", pinyin: "yī" }, { val: 2, hanzi: "二", pinyin: "èr" },
+            { val: 3, hanzi: "三", pinyin: "sān" }, { val: 4, hanzi: "四", pinyin: "sì" },
+            { val: 5, hanzi: "五", pinyin: "wǔ" }, { val: 6, hanzi: "六", pinyin: "liù" },
+            { val: 7, hanzi: "七", pinyin: "qī" }, { val: 8, hanzi: "八", pinyin: "bā" },
+            { val: 9, hanzi: "九", pinyin: "jiǔ" }, { val: 10, hanzi: "十", pinyin: "shí" }
+        ];
+
+        function renderGrid() {
+            const gridEl = document.getElementById('game-grid');
+            gridEl.innerHTML = '';
+            remoteCellsData.forEach((cell, index) => {
+                const div = document.createElement('div');
+                div.className = 'grid-cell border-2 border-gray-100 flex flex-col items-center justify-center';
+                div.dataset.index = index;
+                div.dataset.val = cell.val;
+                
+                if (cell.val === 1 && remotePathIndices[0] === index) {
+                    div.classList.add('entrance-cell');
+                    div.innerHTML += `<div class="label-marker start-label">🚪 Cửa vào</div>`;
+                }
+                if (cell.val === 10 && remotePathIndices[9] === index) {
+                    div.classList.add('exit-cell');
+                    div.innerHTML += `<div class="label-marker exit-label">🏁 Lối ra</div>`;
+                }
+
+                div.innerHTML += `<span class="pinyin">${cell.pinyin}</span><span class="hanzi">${cell.hanzi}</span>`;
+                div.onclick = () => handleCellClick(div, index);
+                gridEl.appendChild(div);
+            });
+        }
+
+        async function handleCellClick(el, index) {
+            // Giáo viên không được click chơi, hoặc người chưa đến lượt không được click
+            if (!auth.currentUser) return;
+            if (myRole === 'teacher') return; // Giáo viên chỉ xem
+            if (currentQueue[0] !== myName) return; 
+            
+            const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'online_game', 'current_state');
+            const expectedIndex = remotePathIndices[remoteTarget - 1];
+            if (index === expectedIndex) {
+                const newTarget = remoteTarget + 1;
+                updateDoc(docRef, { currentTarget: newTarget }).catch(console.error);
+                
+                playTone(600);
+                if ('speechSynthesis' in window) {
+                    const u = new SpeechSynthesisUtterance(numberData[remoteTarget-1].hanzi);
+                    u.lang = 'zh-CN';
+                    speechSynthesis.speak(u);
+                }
+
+                if (newTarget > 10) {
+                    document.getElementById('winner-msg').textContent = `Chúc mừng ${myName}! Bạn đã hoàn thành bài học.`;
+                    document.getElementById('win-modal').classList.remove('hidden');
+                    const u = new SpeechSynthesisUtterance("Giỏi quá");
+                    u.lang = 'vi-VN';
+                    speechSynthesis.speak(u);
+                }
+            } else {
+                el.classList.add('shake');
+                playTone(200, 'sawtooth');
+                setTimeout(() => el.classList.remove('shake'), 500);
+            }
+        }
+
+        function playTone(f, type='sine') {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const o = ctx.createOscillator();
+            const g = ctx.createGain();
+            o.type = type; o.frequency.value = f;
+            o.connect(g); g.connect(ctx.destination);
+            o.start(); g.gain.exponentialRampToValueAtTime(0.00001, ctx.currentTime + 0.2);
+            o.stop(ctx.currentTime + 0.2);
+        }
+
+        async function generateNewMaze() {
+            if (!auth.currentUser) return;
+            const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'online_game', 'current_state');
+            const gridSize = 5;
+            const getNeighbors = (idx) => {
+                const r = Math.floor(idx/gridSize), c = idx%gridSize, n = [];
+                if(r>0) n.push(idx-gridSize); if(r<gridSize-1) n.push(idx+gridSize);
+                if(c>0) n.push(idx-1); if(c<gridSize-1) n.push(idx+1);
+                return n;
+            };
+            const dfs = (curr, path, visited) => {
+                path.push(curr); visited.add(curr);
+                if(path.length === 10) return path;
+                const neighbors = getNeighbors(curr).sort(() => Math.random() - 0.5);
+                for(let next of neighbors) {
+                    if(!visited.has(next)) {
+                        const res = dfs(next, [...path], new Set(visited));
+                        if(res) return res;
+                    }
+                }
+                return null;
+            };
+            const path = dfs(0, [], new Set());
+            const cells = new Array(25).fill(null).map((_, i) => {
+                const pIdx = path.indexOf(i);
+                if(pIdx !== -1) return { ...numberData[pIdx], isPath: true };
+                return { ...numberData[Math.floor(Math.random()*10)], isPath: false };
+            });
+            
+            updateDoc(docRef, { pathIndices: path, cellsData: JSON.stringify(cells), currentTarget: 1 }).catch(console.error);
+        }
+
+        document.getElementById('btn-login').onclick = async () => {
+            if (!isAuthReady) {
+                alert("Hệ thống đang kết nối máy chủ, vui lòng đợi...");
+                return;
+            }
+            const nameInput = document.getElementById('login-name-input');
+            const name = nameInput.value.trim();
+            if(!name) return;
+            myName = name;
+            
+            if (myRole === 'student') {
+                // Học viên: Thêm vào hàng đợi
+                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'online_game', 'current_state');
+                const snap = await getDoc(docRef);
+                let q = snap.exists() ? (snap.data().queue || []) : [];
+                if(!q.includes(name)) q.push(name);
+                await updateDoc(docRef, { queue: q });
+                if(q.length === 1) await generateNewMaze();
+            } else {
+                // Giáo viên: Không thêm vào hàng đợi, chỉ đăng nhập để xem
+                // BỎ QUA MẬT KHẨU VÌ ĐÃ CÓ BẢO MẬT REFERRER
+                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'online_game', 'current_state');
+                const snap = await getDoc(docRef);
+                if (!snap.exists()) {
+                     await setDoc(docRef, { queue: [], currentTarget: 1, pathIndices: [], cellsData: "" });
+                }
+            }
+
+            document.getElementById('login-modal').classList.add('hidden');
+            updateUI();
+        };
+
+        document.getElementById('btn-finish-turn').onclick = async () => {
+            const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'online_game', 'current_state');
+            let q = [...currentQueue];
+            const finisher = q.shift(); // Xóa người đầu tiên
+            q.push(finisher); // Đẩy xuống cuối
+            document.getElementById('win-modal').classList.add('hidden');
+            await updateDoc(docRef, { queue: q, currentTarget: 1 });
+            // Luôn tạo đề mới khi người chơi xong
+            await generateNewMaze();
+        };
+
+        // Nút reset chỉ dành cho giáo viên
+        document.getElementById('btn-reset-sync').onclick = () => {
+            if (auth.currentUser && myRole === 'teacher') {
+                 if(confirm("Giáo viên muốn tạo đề bài mới ngay lập tức?")) {
+                    generateNewMaze();
+                 }
+            }
+        };
+
+        // Nút bỏ qua chỉ dành cho giáo viên
+        document.getElementById('btn-skip-turn').onclick = async () => {
+            if (auth.currentUser && myRole === 'teacher' && confirm("Bỏ qua lượt học sinh này?")) {
+                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'online_game', 'current_state');
+                let q = [...currentQueue];
+                if (q.length > 0) {
+                    const skipped = q.shift();
+                    q.push(skipped);
+                    await updateDoc(docRef, { queue: q, currentTarget: 1 });
+                    await generateNewMaze();
+                }
+            }
+        };
+
+        // Nút xóa hàng chờ (MỚI)
+        document.getElementById('btn-clear-queue').onclick = async () => {
+            if (auth.currentUser && myRole === 'teacher') {
+                if(confirm("CẢNH BÁO: Bạn có chắc muốn xóa TOÀN BỘ danh sách học sinh đang chờ? Hành động này không thể hoàn tác.")) {
+                    const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'online_game', 'current_state');
+                    // Xóa hàng chờ, reset mục tiêu về 1
+                    await updateDoc(docRef, { queue: [], currentTarget: 1 });
+                    // Tạo lại đề mới cho sạch sẽ
+                    await generateNewMaze();
+                    alert("Đã xóa sạch hàng chờ!");
+                }
+            }
+        }
+    </script>
+</body>
+</html>
