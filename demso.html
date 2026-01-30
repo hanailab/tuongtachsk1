@@ -84,6 +84,13 @@
 
         .pinyin { font-size: 0.75rem; color: #64748b; font-weight: bold; }
         .hanzi { font-size: 1.8rem; font-weight: 800; }
+        
+        /* Responsive font size for large screens */
+        @media (min-width: 1024px) {
+            .pinyin { font-size: 1rem; }
+            .hanzi { font-size: 2.5rem; }
+            .chicken-marker { font-size: 2.5rem; }
+        }
 
         .label-marker {
             position: absolute;
@@ -158,67 +165,67 @@
 <body class="min-h-screen bg-green-50 flex flex-col items-center p-4">
 
     <!-- Header nhỏ gọn hơn cho Web Con -->
-    <header class="text-center w-full max-w-4xl mb-4">
-        <h1 class="text-2xl font-black text-green-800 italic uppercase tracking-tight">Gà Con Tìm Đường</h1>
-        <p class="text-gray-500 text-xs font-bold">Hanai Lab Chinese Game</p>
+    <header class="text-center w-full max-w-4xl mb-4 lg:mb-8">
+        <h1 class="text-2xl lg:text-4xl font-black text-green-800 italic uppercase tracking-tight">Gà Con Tìm Đường</h1>
+        <p class="text-gray-500 text-xs lg:text-base font-bold mt-1">Hanai Lab Chinese Game</p>
     </header>
 
-    <div class="w-full max-w-5xl flex flex-col lg:flex-row gap-6">
+    <div class="w-full max-w-6xl flex flex-col lg:flex-row gap-6 lg:gap-10">
         
         <div class="flex-grow flex flex-col items-center">
             
-            <div id="player-banner" class="w-full max-w-md rounded-2xl p-4 mb-4 text-center shadow-lg hidden transition-all">
-                <div id="banner-title" class="text-[10px] uppercase tracking-[0.2em] font-black mb-1">...</div>
-                <div id="current-player-name" class="text-3xl font-black tracking-tight">---</div>
-                <div id="turn-status-msg" class="text-xs mt-2 italic font-bold"></div>
+            <div id="player-banner" class="w-full max-w-xl rounded-2xl p-4 lg:p-6 mb-4 text-center shadow-lg hidden transition-all">
+                <div id="banner-title" class="text-xs lg:text-sm uppercase tracking-[0.2em] font-black mb-1">...</div>
+                <div id="current-player-name" class="text-3xl lg:text-5xl font-black tracking-tight py-2">---</div>
+                <div id="turn-status-msg" class="text-sm lg:text-base mt-2 italic font-bold"></div>
             </div>
 
-            <div class="flex items-center justify-between w-full max-w-md mb-2 px-1">
-                <div class="bg-white px-4 py-2 rounded-2xl shadow-md border-2 border-green-200 flex-grow mr-2">
-                    <span class="text-gray-400 text-[10px] uppercase font-black">Mục tiêu:</span>
-                    <span id="target-display" class="font-black text-2xl text-green-600 ml-2">...</span>
+            <div class="flex items-center justify-between w-full max-w-xl mb-3 px-1">
+                <div class="bg-white px-6 py-3 rounded-2xl shadow-md border-2 border-green-200 flex-grow mr-3 flex items-center justify-between">
+                    <span class="text-gray-400 text-xs lg:text-sm uppercase font-black">Mục tiêu:</span>
+                    <span id="target-display" class="font-black text-2xl lg:text-4xl text-green-600 ml-2">...</span>
                 </div>
                 <!-- Nút này chỉ hiển thị cho Giáo Viên -->
-                <button id="btn-reset-sync" class="hidden bg-orange-500 hover:bg-orange-600 text-white font-black py-2 px-4 rounded-xl shadow transition text-sm flex items-center gap-1">
+                <button id="btn-reset-sync" class="hidden bg-orange-500 hover:bg-orange-600 text-white font-black py-3 px-6 rounded-xl shadow transition text-base flex items-center gap-2">
                     <span>🔄</span> Đổi đề
                 </button>
             </div>
 
-            <div class="grid-container w-full max-w-md relative p-2">
+            <div class="grid-container w-full max-w-xl relative p-2">
                 <div id="lock-overlay" class="hidden absolute inset-0 z-20 flex items-center justify-center rounded-2xl">
-                    <div class="bg-white/95 p-6 rounded-3xl shadow-2xl border-2 border-gray-100 text-center animate-pulse">
-                        <span class="text-4xl">🚪👀</span>
-                        <p class="text-sm font-black text-gray-500 mt-3 uppercase tracking-wider">Đang xem bạn học...</p>
+                    <div class="bg-white/95 p-8 rounded-3xl shadow-2xl border-2 border-gray-100 text-center animate-pulse">
+                        <span class="text-5xl lg:text-6xl">🚪👀</span>
+                        <p class="text-base lg:text-xl font-black text-gray-500 mt-4 uppercase tracking-wider">Đang xem bạn học...</p>
                     </div>
                 </div>
 
-                <div id="game-grid" class="grid grid-cols-5 gap-3 bg-white p-4 rounded-[2rem] shadow-2xl border-4 border-green-100">
+                <div id="game-grid" class="grid grid-cols-5 gap-3 lg:gap-4 bg-white p-4 lg:p-6 rounded-[2rem] shadow-2xl border-4 border-green-100">
                     <!-- Ô lưới -->
                 </div>
             </div>
 
             <!-- Khu vực điều khiển Admin -->
-            <div id="admin-controls" class="hidden w-full max-w-md mt-4 flex justify-center gap-2">
-                <button id="btn-skip-turn" class="text-[10px] uppercase font-black bg-yellow-50 text-yellow-600 px-4 py-2 rounded-xl hover:bg-yellow-100 transition tracking-widest border border-yellow-200">
+            <div id="admin-controls" class="hidden w-full max-w-xl mt-6 flex justify-center gap-3">
+                <button id="btn-skip-turn" class="flex-1 text-xs lg:text-sm uppercase font-black bg-yellow-50 text-yellow-600 px-4 py-3 rounded-xl hover:bg-yellow-100 transition tracking-widest border border-yellow-200">
                     ⏭️ Bỏ qua lượt
                 </button>
-                <button id="btn-clear-queue" class="text-[10px] uppercase font-black bg-red-50 text-red-600 px-4 py-2 rounded-xl hover:bg-red-100 transition tracking-widest border border-red-200">
+                <button id="btn-clear-queue" class="flex-1 text-xs lg:text-sm uppercase font-black bg-red-50 text-red-600 px-4 py-3 rounded-xl hover:bg-red-100 transition tracking-widest border border-red-200">
                     🗑️ Xóa hàng chờ
                 </button>
             </div>
             
-            <div class="mt-4 pt-4 border-t border-gray-50 text-center w-full">
-                <div id="my-role-display" class="text-xs font-bold text-gray-400 uppercase tracking-widest"></div>
+            <div class="mt-6 pt-4 border-t border-gray-200 text-center w-full max-w-xl">
+                <div id="my-role-display" class="text-sm font-bold text-gray-500 uppercase tracking-widest"></div>
             </div>
         </div>
 
-        <div class="w-full lg:w-72 flex-shrink-0">
-            <div class="bg-white rounded-[2rem] shadow-xl border border-gray-200 p-6 sticky top-4">
-                <h3 class="font-black text-gray-800 mb-5 flex items-center gap-2 border-b-2 border-gray-50 pb-3 text-lg">
+        <div class="w-full lg:w-96 flex-shrink-0">
+            <div class="bg-white rounded-[2rem] shadow-xl border border-gray-200 p-6 lg:p-8 sticky top-4">
+                <h3 class="font-black text-gray-800 mb-5 flex items-center gap-3 border-b-2 border-gray-50 pb-4 text-xl">
                     <span>👥</span> LỚP HỌC ONLINE
                 </h3>
-                <div id="queue-list" class="space-y-3 min-h-[250px]">
-                    <div id="queue-status" class="text-gray-400 text-center py-10 italic text-sm">Đang tải...</div>
+                <div id="queue-list" class="space-y-4 min-h-[300px]">
+                    <div id="queue-status" class="text-gray-400 text-center py-10 italic text-base">Đang tải...</div>
                 </div>
             </div>
         </div>
@@ -226,51 +233,51 @@
     </div>
 
     <div id="win-modal" class="fixed inset-0 bg-black/70 backdrop-blur-md hidden flex items-center justify-center z-50 p-4">
-        <div class="bg-white p-10 rounded-[3rem] shadow-2xl text-center max-w-sm w-full animate-bounce-in border-8 border-green-50">
-            <div class="text-8xl mb-4">🏁🏆</div>
-            <h2 class="text-3xl font-black text-green-600 mb-2">VỀ ĐÍCH!</h2>
-            <p id="winner-msg" class="text-gray-700 font-bold mb-8"></p>
-            <button id="btn-finish-turn" class="w-full bg-green-500 hover:bg-green-600 text-white font-black py-5 px-8 rounded-2xl shadow-xl transition-all text-xl uppercase tracking-tighter">
+        <div class="bg-white p-10 lg:p-14 rounded-[3rem] shadow-2xl text-center max-w-lg w-full animate-bounce-in border-8 border-green-50">
+            <div class="text-8xl lg:text-9xl mb-6">🏁🏆</div>
+            <h2 class="text-3xl lg:text-5xl font-black text-green-600 mb-4">VỀ ĐÍCH!</h2>
+            <p id="winner-msg" class="text-gray-700 font-bold text-lg lg:text-xl mb-10"></p>
+            <button id="btn-finish-turn" class="w-full bg-green-500 hover:bg-green-600 text-white font-black py-6 px-8 rounded-2xl shadow-xl transition-all text-xl lg:text-2xl uppercase tracking-tighter">
                 Hoàn thành lượt ✅
             </button>
         </div>
     </div>
 
-    <!-- MODAL ĐĂNG NHẬP/CHỌN VAI TRÒ (ĐÃ KHÔI PHỤC) -->
+    <!-- MODAL ĐĂNG NHẬP/CHỌN VAI TRÒ (ĐÃ KHÔI PHỤC & TĂNG KÍCH THƯỚC) -->
     <div id="login-modal" class="fixed inset-0 bg-green-100 z-50 flex items-center justify-center p-4">
-        <div class="bg-white p-8 rounded-[3rem] shadow-2xl max-w-md w-full text-center border-8 border-white relative overflow-hidden">
+        <div class="bg-white p-8 lg:p-12 rounded-[3rem] shadow-2xl max-w-md lg:max-w-2xl w-full text-center border-8 border-white relative overflow-hidden">
             <!-- Decorative circle -->
-            <div class="absolute -top-10 -right-10 w-32 h-32 bg-green-50 rounded-full opacity-50"></div>
+            <div class="absolute -top-10 -right-10 w-32 h-32 lg:w-48 lg:h-48 bg-green-50 rounded-full opacity-50"></div>
             
-            <div class="text-5xl mb-4 relative z-10">🏫</div>
-            <h2 class="text-2xl font-black text-green-800 mb-1 uppercase italic relative z-10">Chào Mừng Vào Lớp</h2>
-            <p class="text-gray-400 text-xs font-bold mb-6 relative z-10">Chọn vai trò của bạn để bắt đầu</p>
+            <div class="text-5xl lg:text-7xl mb-6 relative z-10">🏫</div>
+            <h2 class="text-2xl lg:text-4xl font-black text-green-800 mb-2 uppercase italic relative z-10">Chào Mừng Vào Lớp</h2>
+            <p class="text-gray-400 text-sm lg:text-base font-bold mb-8 relative z-10">Chọn vai trò của bạn để bắt đầu</p>
             
             <!-- Step 1: Chọn vai trò -->
-            <div id="step-role-select" class="grid grid-cols-2 gap-4 mb-6 relative z-10">
-                <div id="role-teacher" class="role-card border-2 border-gray-100 p-4 rounded-2xl hover:bg-orange-50 bg-white" onclick="selectRole('teacher')">
-                    <div class="text-4xl mb-2">👩‍🏫</div>
-                    <div class="font-black text-gray-700">GIÁO VIÊN</div>
-                    <div class="text-[10px] text-gray-400 font-bold mt-1">Quản lý lớp</div>
+            <div id="step-role-select" class="grid grid-cols-2 gap-4 lg:gap-8 mb-6 relative z-10">
+                <div id="role-teacher" class="role-card border-2 border-gray-100 p-6 lg:p-8 rounded-3xl hover:bg-orange-50 bg-white" onclick="selectRole('teacher')">
+                    <div class="text-4xl lg:text-6xl mb-4">👩‍🏫</div>
+                    <div class="font-black text-gray-700 text-lg lg:text-2xl">GIÁO VIÊN</div>
+                    <div class="text-xs lg:text-sm text-gray-400 font-bold mt-2">Quản lý lớp</div>
                 </div>
-                <div id="role-student" class="role-card border-2 border-gray-100 p-4 rounded-2xl hover:bg-green-50 bg-white" onclick="selectRole('student')">
-                    <div class="text-4xl mb-2">🎓</div>
-                    <div class="font-black text-gray-700">HỌC VIÊN</div>
-                    <div class="text-[10px] text-gray-400 font-bold mt-1">Tham gia chơi</div>
+                <div id="role-student" class="role-card border-2 border-gray-100 p-6 lg:p-8 rounded-3xl hover:bg-green-50 bg-white" onclick="selectRole('student')">
+                    <div class="text-4xl lg:text-6xl mb-4">🎓</div>
+                    <div class="font-black text-gray-700 text-lg lg:text-2xl">HỌC VIÊN</div>
+                    <div class="text-xs lg:text-sm text-gray-400 font-bold mt-2">Tham gia chơi</div>
                 </div>
             </div>
 
-            <!-- Step 2: Nhập tên (Không cần mật khẩu cho giáo viên nữa) -->
+            <!-- Step 2: Nhập tên -->
             <div id="step-name-input" class="hidden animate-fade-in relative z-10">
-                <p id="role-confirm-text" class="text-sm font-bold text-green-600 mb-3 uppercase tracking-wide"></p>
+                <p id="role-confirm-text" class="text-base lg:text-lg font-bold text-green-600 mb-4 uppercase tracking-wide"></p>
                 <input type="text" id="login-name-input" placeholder="Nhập tên của bạn..." 
-                    class="w-full border-4 border-green-50 bg-green-50 rounded-2xl px-6 py-4 mb-4 focus:outline-none focus:ring-4 focus:ring-green-200 text-xl text-center font-black placeholder:text-gray-300">
+                    class="w-full border-4 border-green-50 bg-green-50 rounded-2xl px-6 py-5 mb-6 focus:outline-none focus:ring-4 focus:ring-green-200 text-xl lg:text-2xl text-center font-black placeholder:text-gray-300">
                 
-                <div class="flex gap-2">
-                    <button onclick="resetRoleSelection()" class="w-1/3 bg-gray-200 hover:bg-gray-300 text-gray-500 font-bold py-3 px-4 rounded-xl transition text-sm">
+                <div class="flex gap-3">
+                    <button onclick="resetRoleSelection()" class="w-1/3 bg-gray-200 hover:bg-gray-300 text-gray-500 font-bold py-4 px-4 rounded-xl transition text-base lg:text-lg">
                         ⬅ Quay lại
                     </button>
-                    <button id="btn-login" class="w-2/3 bg-green-600 hover:bg-green-700 text-white font-black py-3 px-4 rounded-xl shadow-lg transition-all text-lg uppercase">
+                    <button id="btn-login" class="w-2/3 bg-green-600 hover:bg-green-700 text-white font-black py-4 px-4 rounded-xl shadow-lg transition-all text-lg lg:text-xl uppercase">
                         Vào lớp 🚀
                     </button>
                 </div>
@@ -438,12 +445,12 @@
                 
                 if (currentPlayer === myName) {
                     // Đến lượt người này chơi
-                    banner.className = "w-full max-w-md rounded-2xl p-4 mb-4 text-center shadow-lg current-player-banner";
+                    banner.className = "w-full max-w-md rounded-2xl p-4 lg:p-6 mb-4 text-center shadow-lg current-player-banner";
                     titleEl.textContent = "⭐️ ĐẾN LƯỢT BẠN ⭐️";
                     lock.classList.add('hidden'); 
                 } else {
                     // Người khác đang chơi
-                    banner.className = "w-full max-w-md rounded-2xl p-4 mb-4 text-center shadow-lg waiting-banner";
+                    banner.className = "w-full max-w-md rounded-2xl p-4 lg:p-6 mb-4 text-center shadow-lg waiting-banner";
                     titleEl.textContent = `Bạn học đang chơi`;
                     
                     if (myRole !== 'teacher') {
@@ -459,7 +466,7 @@
 
             // Nếu là Giáo viên, đổi màu banner để dễ nhận biết
             if (myRole === 'teacher') {
-                banner.className = "w-full max-w-md rounded-2xl p-4 mb-4 text-center shadow-lg teacher-banner";
+                banner.className = "w-full max-w-md rounded-2xl p-4 lg:p-6 mb-4 text-center shadow-lg teacher-banner";
                 titleEl.textContent = "CHẾ ĐỘ GIÁM SÁT";
                 if (currentQueue.length > 0) {
                     nameEl.textContent = `Đang chơi: ${currentQueue[0]}`;
@@ -477,8 +484,8 @@
                 div.className = `flex items-center justify-between p-4 rounded-2xl border-2 transition-all ${isPlaying ? 'border-green-500 bg-green-50 scale-105 shadow-md' : 'border-gray-50 bg-white'}`;
                 div.innerHTML = `
                     <div class="flex items-center gap-3">
-                        <span class="w-8 h-8 flex items-center justify-center rounded-full ${isPlaying ? 'bg-green-500 text-white' : 'bg-gray-100 text-gray-400'} text-xs font-black">${i+1}</span>
-                        <span class="font-black text-sm ${isPlaying ? 'text-green-800' : 'text-gray-600'}">${name} ${isMe ? '(Em)' : ''}</span>
+                        <span class="w-8 h-8 lg:w-10 lg:h-10 flex items-center justify-center rounded-full ${isPlaying ? 'bg-green-500 text-white' : 'bg-gray-100 text-gray-400'} text-xs lg:text-sm font-black">${i+1}</span>
+                        <span class="font-black text-sm lg:text-base ${isPlaying ? 'text-green-800' : 'text-gray-600'}">${name} ${isMe ? '(Em)' : ''}</span>
                     </div>
                 `;
                 listEl.appendChild(div);
